@@ -200,6 +200,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const range = form.elements.sessionsPerMonth;
     const rangeOutput = document.getElementById("sessions-output");
     const status = document.getElementById("form-status");
+    const submitButton = form.querySelector(".application-form__submit");
+    const storyField = form.elements.story;
+
+    const APPLY_URL = "http://localhost:8000/api/apply";
 
     // Перестроить список подклассов по выбранному классу
     function renderSubclasses(subclasses) {
@@ -238,10 +242,156 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // Выбор подкласса в зависимости от класса
+    /* Проверка по мере ввода. */
+
+    // Подсказки уже лежат в HTML
+    const hints = {
+        heroName: document.getElementById("hero-name-hint"),
+        charClass: document.getElementById("char-class-hint"),
+        charSubclass: document.getElementById("char-subclass-hint"),
+        experience: document.getElementById("experience-hint"),
+        email: document.getElementById("email-hint"),
+        story: document.getElementById("story-hint"),
+        consent: document.getElementById("consent-hint"),
+    };
+
+    // Поля, привязанные к подсказкам
+    const fields = {
+        heroName: form.elements.heroName,
+        charClass: charClassSelect,
+        charSubclass: subclassSelect,
+        experience: form.elements.experience, // радиогруппа (RadioNodeList)
+        email: form.elements.email,
+        consent: form.elements.consent,
+    };
+
+    // Какие поля пользователь уже трогал: пустую форму с порога не ругаем
+    const touched = new Set();
+
+    function showHint(name, text, isError) {
+        const hint = hints[name];
+        hint.hidden = false;
+        hint.textContent = text;
+        hint.classList.toggle("application-form__hint--error", isError);
+    }
+
+    function hideHint(name) {
+        hints[name].hidden = true;
+    }
+
+    // Одна проверка возвращает текст подсказки или null (всё хорошо)
+    const checks = {
+        heroName(field) {
+            const value = field.value.trim();
+            if (value === "") {
+                return "Впишите имя героя — например, Космический Хомяк Бу";
+            }
+            if (value.length < field.minLength) {
+                return (
+                    "Имя коротковато: минимум " +
+                    field.minLength +
+                    " символа, сейчас " +
+                    value.length
+                );
+            }
+            return null;
+        },
+        charClass(field) {
+            if (field.value === "") return "Выберите класс героя";
+            return null;
+        },
+        charSubclass(field) {
+            if (field.disabled) {
+                return "Сначала выберите класс — подкласс подтянется сам";
+            }
+            if (field.value === "") return "Теперь выберите подкласс";
+            return null;
+        },
+        experience(radios) {
+            if (radios.value === "") return "Отметьте опыт в настольных ролёвках";
+            return null;
+        },
+        email(field) {
+            if (field.value === "") return "Нужна почта: туда придёт ответ Дозора";
+            if (field.validity.typeMismatch) {
+                return "Проверьте адрес: например, hero@example.com";
+            }
+            return null;
+        },
+        consent(field) {
+            if (!field.checked) return "Без согласия Дозор не примет заявку";
+            return null;
+        },
+    };
+
+    // Проверить одно поле и показать или убрать подсказку
+    function validateField(name) {
+        const problem = checks[name](fields[name]);
+        if (problem === null) {
+            hideHint(name);
+            return true;
+        }
+        showHint(name, problem, true);
+        return false;
+    }
+
+    // Живые подписки
+    fields.heroName.addEventListener("input", () => {
+        touched.add("heroName");
+        validateField("heroName");
+    });
+
+    fields.email.addEventListener("input", () => {
+        touched.add("email");
+        validateField("email");
+    });
+
+    // Счётчик символов предыстории
+    storyField.addEventListener("input", () => {
+        if (storyField.value === "") {
+            hideHint("story");
+            return;
+        }
+        const left = storyField.maxLength - storyField.value.length;
+        showHint(
+            "story",
+            left > 0
+                ? "Осталось символов: " + left
+                : "Лимит достигнут: " +
+                  storyField.maxLength +
+                  " из " +
+                  storyField.maxLength,
+            false,
+        );
+    });
+
+    // Смена класса: каскад подклассов + пересчёт обеих подсказок
     charClassSelect.addEventListener("change", () => {
         renderSubclasses(SUBCLASSES[charClassSelect.value] || []);
+        touched.add("charClass");
+        validateField("charClass");
+        if (touched.has("charSubclass")) validateField("charSubclass");
     });
+
+    subclassSelect.addEventListener("change", () => {
+        touched.add("charSubclass");
+        validateField("charSubclass");
+    });
+
+    // Радиогруппа: подписка нужна на каждую кнопку отдельно
+    for (const radio of fields.experience) {
+        radio.addEventListener("change", () => {
+            touched.add("experience");
+            validateField("experience");
+        });
+    }
+
+    fields.consent.addEventListener("change", () => {
+        touched.add("consent");
+        validateField("consent");
+    });
+
+    // Снять фокус с поля после выбора мышью (наследие ЛР4)
     resetFocusAfterMouseChoice(charClassSelect);
     resetFocusAfterMouseChoice(subclassSelect);
 
@@ -258,23 +408,97 @@ document.addEventListener("DOMContentLoaded", () => {
     });
     paintRangeTrack(); // стартовая закраска
 
-    // Отправка формы
-    form.addEventListener("submit", (event) => {
-        event.preventDefault();
+    /* Отправка POST запроса на сервер после валидации */
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault(); // валидация и отправка — наши
 
+        // Кнопка «Отправить» — просьба проверить всё разом:
+        // считаем все поля тронутыми и показываем все подсказки
+        for (const name of Object.keys(checks)) touched.add(name);
+
+        // Порядок обхода
+        const order = [
+            "heroName",
+            "charClass",
+            "charSubclass",
+            "experience",
+            "email",
+            "consent",
+        ];
+        let firstInvalid = null;
+
+        for (const name of order) {
+            const ok = validateField(name);
+            if (!ok && firstInvalid === null) {
+                // куда навести курсор: у радиогруппы - первая кнопка
+                firstInvalid =
+                    name === "experience" ? fields.experience[0] : fields[name];
+            }
+        }
+
+        if (firstInvalid !== null) {
+            firstInvalid.focus();
+            status.hidden = false;
+            status.className =
+                "application-form__status application-form__status--error";
+            status.textContent =
+                "Заявка не ушла; подсказали, что поправить.";
+            return;
+        }
+
+        // Форма валидна: собираем данные и печатаем объект
         const data = Object.fromEntries(new FormData(form));
         const application = new WatchApplication(data);
         application.printToConsole();
 
-        // Статус отправки
+        submitButton.disabled = true; // защита от двойной отправки
         status.hidden = false;
-        status.className = "application-form__status application-form__status--ok";
-        status.textContent = "Заявка №" + application.id + " принята.";
+        status.className = "application-form__status";
+        status.textContent = "Отправляем заявку на сервер...";
 
-        form.reset();
+        try {
+            const response = await fetch(APPLY_URL, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(application),
+            });
 
-        renderSubclasses([]);
-        rangeOutput.textContent = range.value;
-        paintRangeTrack();
+            if (!response.ok) {
+                throw new Error("сервер ответил " + response.status);
+            }
+
+            const answer = await response.json();
+
+            status.className =
+                "application-form__status application-form__status--ok";
+            status.textContent =
+                "Заявка №" +
+                application.id +
+                " ушла на сервер: " +
+                (answer.receipt || "принято");
+
+            form.reset();
+            renderSubclasses([]);
+            rangeOutput.textContent = range.value;
+            paintRangeTrack();
+            touched.clear();
+            for (const name of Object.keys(hints)) hideHint(name);
+        } catch (error) {
+            // Если сервер не подняли или оборвалась сеть, заявка не потеряется
+            const reason =
+                error instanceof TypeError
+                    ? "сервер недоступен"
+                    : error.message || "сеть недоступна";
+            status.className =
+                "application-form__status application-form__status--error";
+            status.textContent =
+                "Сервер Дозора не отвечает (" +
+                reason +
+                "). Заявка №" +
+                application.id +
+                " попробуйте ещё раз.";
+        } finally {
+            submitButton.disabled = false;
+        }
     });
 });

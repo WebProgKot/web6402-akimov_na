@@ -34,7 +34,7 @@
             </div>
         </section>
 
-        <form class="application-form" id="join-form">
+        <form class="application-form" id="join-form" novalidate>
             <fieldset class="application-form__group">
                 <legend class="application-form__legend">Досье</legend>
                 <div class="application-form__row">
@@ -42,11 +42,14 @@
                         <label class="application-form__label" for="hero-name">Имя героя</label>
                         <input class="application-form__input" type="text" id="hero-name"
                             name="heroName" required minlength="2" maxlength="40"
-                            placeholder="Например, Космический Хомяк Бу" />
+                            placeholder="Например, Космический Хомяк Бу"
+                            aria-describedby="hero-name-hint" />
+                        <p class="application-form__hint" id="hero-name-hint" hidden></p>
                     </div>
                     <div class="application-form__field">
                         <label class="application-form__label" for="char-class">Класс персонажа</label>
-                        <select class="application-form__select" id="char-class" name="charClass" required>
+                        <select class="application-form__select" id="char-class" name="charClass" required
+                            aria-describedby="char-class-hint">
                             <option value="" selected disabled hidden>Выберите класс</option>
                             <option value="Бард">Бард</option>
                             <option value="Варвар">Варвар</option>
@@ -62,13 +65,16 @@
                             <option value="Следопыт">Следопыт</option>
                             <option value="Чародей">Чародей</option>
                         </select>
+                        <p class="application-form__hint" id="char-class-hint" hidden></p>
                     </div>
                     <div class="application-form__field">
                         <label class="application-form__label" for="char-subclass">Подкласс персонажа</label>
                         <select class="application-form__select" id="char-subclass"
-                            name="charSubclass" required disabled>
+                            name="charSubclass" required disabled
+                            aria-describedby="char-subclass-hint">
                             <option value="" selected disabled>Сначала выберите класс</option>
                         </select>
+                        <p class="application-form__hint" id="char-subclass-hint" hidden></p>
                     </div>
                 </div>
                 <p class="application-form__hint">
@@ -98,12 +104,15 @@
                             Ветеран — прошёл несколько кампейнов
                         </label>
                     </div>
+                    <p class="application-form__hint" id="experience-hint" hidden></p>
                 </div>
                 <div class="application-form__row">
                     <div class="application-form__field">
                         <label class="application-form__label" for="email">Почта для связи</label>
                         <input class="application-form__input" type="email" id="email"
-                            name="email" required placeholder="hero@example.com" />
+                            name="email" required placeholder="hero@example.com"
+                            aria-describedby="email-hint" />
+                        <p class="application-form__hint" id="email-hint" hidden></p>
                     </div>
                     <div class="application-form__field">
                         <label class="application-form__label" for="sessions-per-month">
@@ -129,6 +138,7 @@
                     <textarea class="application-form__textarea" id="story" name="story"
                         rows="5" maxlength="600"
                         placeholder="Откуда ваш герой, чего он ищет в Дозоре и как в нём оказался…"></textarea>
+                    <p class="application-form__hint" id="story-hint" hidden></p>
                     <p class="application-form__hint">
                         Строго рекомендуется к заполнению.
                     </p>
@@ -139,9 +149,10 @@
                 <legend class="application-form__legend">Согласие и отправка</legend>
                 <label class="application-form__consent">
                     <input class="application-form__input" type="checkbox" id="consent"
-                        name="consent" required />
+                        name="consent" required aria-describedby="consent-hint" />
                     Согласен на обработку введённых данных
                 </label>
+                <p class="application-form__hint" id="consent-hint" hidden></p>
                 <button class="application-form__submit" type="submit">
                     Отправить заявку в Дозор
                 </button>

@@ -1,11 +1,14 @@
 <!DOCTYPE html>
 <html lang="ru">
+
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Аметистовый дозор — Хроника</title>
-    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/styles.css" />
+    <script src="js/chronicle.js" defer></script>
 </head>
+
 <body>
     <header class="site-header">
         <a href="index.html" class="logo">Аметистовый дозор</a>
@@ -20,14 +23,62 @@
     </nav>
 
     <main>
-        <i>Скоро здесь что-то будет...</i>
+        <h1>Хроника Дозора</h1>
+        <p class="chronicle-intro">
+            Отчёты Дозорных о результатах вылазок в Дикие земли. Форма оформления записи не строгая, но нужно указать всё самое важное.
+            За качественые отчёты предполагается награда.
+        </p>
+
+        <!-- Шаблон оформления записи -->
+        <section class="chronicle-rules">
+            <h2>Как оформить запись</h2>
+            <p class="chronicle-rules__ask">Просьба указывать:</p>
+            <div class="chronicle-rules__row">
+                <div class="chronicle-rules__col">
+                    <h3>Обязательно</h3>
+                    <ul class="chronicle-rules__list">
+                        <li>Название Операции</li>
+                        <li>Участники Вылазки</li>
+                        <li>Дата проведения</li>
+                        <li>Краткая Сводка</li>
+                    </ul>
+                </div>
+                <div class="chronicle-rules__col">
+                    <h3>По желанию</h3>
+                    <ul class="chronicle-rules__list">
+                        <li>Длительность Проведения</li>
+                        <li>Обнаруженные места, объекты, существа и их краткое
+                            описание</li>
+                        <li>Что произошло в ходе операции — Хроника: пережитые
+                            события, расписанная форма того, с чем столкнулись
+                            Дозорные</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <section class="chronicle-feed">
+            <h2>Вылазки Дозорных</h2>
+            <div class="chronicle-feed__toolbar">
+                <p class="chronicle-feed__status" id="feed-status" aria-live="polite">
+                    Запрашиваем записи с сервера…
+                </p>
+                <button class="chronicle-feed__refresh" id="feed-refresh" type="button">
+                    Обновить сейчас
+                </button>
+            </div>
+            <div class="chronicle-feed__list" id="feed-body">
+                <p class="chronicle-feed__empty">Записи на подходе…</p>
+            </div>
+        </section>
     </main>
 
     <footer class="site-footer">
-      <p class="meta-info">
-        Сайт по Аметистовому дозору - кампейну Сказочника. Проводится по ролевой
-        системе D&D 5e
-      </p>
+        <p class="meta-info">
+            Сайт по Аметистовому дозору - кампейну Сказочника. Проводится по ролевой
+            системе D&D 5e
+        </p>
     </footer>
 </body>
+
 </html>

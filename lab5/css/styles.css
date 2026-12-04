@@ -1075,3 +1075,278 @@ figure.settlement img {
         transform: none;
     }
 }
+
+
+/* ================================================================
+   11. ЖИВЫЕ ПОДСКАЗКИ ФОРМЫ И ХРОНИКА ВЫЛАЗОК
+   ================================================================ */
+
+/* 11.1. Подсказки под полями */
+.application-form__hint--error {
+    color: var(--danger);
+}
+
+/* Кнопка "отправлено" */
+.application-form__submit:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+/* 11.2. Вводный текст Хроники */
+.chronicle-intro {
+    color: var(--text-muted);
+    margin-bottom: 16px;
+}
+
+/* 11.3. Правила оформления записи */
+.chronicle-rules {
+    padding: 20px;
+    margin-bottom: 24px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background-color: var(--bg-card);
+    animation: fade-up 0.5s ease-out both;
+}
+
+.chronicle-rules h2 {
+    margin-bottom: 4px;
+}
+
+.chronicle-rules__ask {
+    color: var(--text-muted);
+    font-size: 0.9em;
+    margin-bottom: 12px;
+}
+
+.chronicle-rules__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.chronicle-rules__col {
+    flex: 1 1 240px;
+    padding-left: 16px;
+    border-left: 2px solid var(--amethyst-glow);
+}
+
+.chronicle-rules__col h3 {
+    color: var(--amethyst-glow);
+}
+
+.chronicle-rules__list {
+    margin: 8px 0 0;
+    padding-left: 20px;
+}
+
+.chronicle-rules__list li {
+    margin-bottom: 4px;
+}
+
+.chronicle-rules__list li::marker {
+    color: var(--gold);
+}
+
+/* 11.4. Лента вылазок */
+.chronicle-feed {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.chronicle-feed__toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.chronicle-feed__status {
+    color: var(--text-muted);
+    font-size: 0.9em;
+}
+
+.chronicle-feed__status--ok {
+    color: var(--success);
+}
+
+.chronicle-feed__status--error {
+    color: var(--danger);
+}
+
+.chronicle-feed__refresh {
+    padding: 8px 16px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background-color: var(--bg-elevated);
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+    transition: border-color 0.2s ease-out, transform 0.15s ease-out;
+}
+
+.chronicle-feed__refresh:hover {
+    border-color: var(--amethyst);
+}
+
+.chronicle-feed__refresh:active {
+    transform: scale(0.96);
+}
+
+.chronicle-feed__refresh:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 1px;
+    border-color: var(--amethyst);
+}
+
+.chronicle-feed__list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.chronicle-feed__empty {
+    color: var(--text-muted);
+    text-align: center;
+    padding: 16px 8px;
+}
+
+/* 11.5. Карточка вылазки */
+.mission-card {
+    padding: 20px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background-color: var(--bg-card);
+    animation: fade-up 0.5s ease-out both;
+}
+
+/* Каскадное появление карточек: каждая стартует чуть позже */
+.chronicle-feed__list .mission-card:nth-child(2) {
+    animation-delay: 0.08s;
+}
+
+.chronicle-feed__list .mission-card:nth-child(3) {
+    animation-delay: 0.16s;
+}
+
+.chronicle-feed__list .mission-card:nth-child(4) {
+    animation-delay: 0.24s;
+}
+
+.chronicle-feed__list .mission-card:nth-child(5) {
+    animation-delay: 0.32s;
+}
+
+.chronicle-feed__list .mission-card:nth-child(6) {
+    animation-delay: 0.4s;
+}
+
+.mission-card__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 16px;
+    margin-bottom: 8px;
+}
+
+.mission-card__title {
+    margin: 0;
+    color: var(--amethyst-glow);
+}
+
+.mission-card__date {
+    color: var(--gold);
+    font-size: 0.95em;
+    white-space: nowrap;
+}
+
+.mission-card__meta {
+    color: var(--text-muted);
+    font-size: 0.9em;
+    margin-bottom: 8px;
+}
+
+.mission-card__crew {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 14px;
+}
+
+.mission-card__crew-label {
+    color: var(--text-muted);
+    font-size: 0.9em;
+}
+
+.mission-card__chip {
+    display: inline-block;
+    padding: 2px 12px;
+    border: 1px solid var(--border);
+    border-radius: 100vh;
+    background-color: var(--bg-elevated);
+    color: var(--gold);
+    font-size: 0.85rem;
+}
+
+.mission-card__summary h4 {
+    color: var(--amethyst-glow);
+    margin-bottom: 6px;
+}
+
+.mission-card__summary ul {
+    margin: 0 0 6px;
+    padding-left: 20px;
+}
+
+.mission-card__summary li {
+    margin-bottom: 4px;
+}
+
+.mission-card__summary li::marker {
+    color: var(--gold);
+}
+
+/* Поле с хроникой событий */
+.mission-card__chronicle {
+    margin-top: 10px;
+    border-top: 1px dashed var(--border);
+    padding-top: 10px;
+}
+
+.mission-card__chronicle summary {
+    color: var(--gold);
+    cursor: pointer;
+    font-size: 0.95em;
+    transition: color 0.2s ease-out;
+}
+
+.mission-card__chronicle summary:hover {
+    color: var(--amethyst-glow);
+}
+
+.mission-card__chronicle[open] summary {
+    color: var(--amethyst-glow);
+    margin-bottom: 8px;
+}
+
+.mission-card__chronicle h5 {
+    margin: 14px 0 6px;
+    color: var(--amethyst-glow);
+    font-size: 15px;
+}
+
+.mission-card__chronicle p {
+    margin: 0 0 8px;
+}
+
+/* 11.6. Отключение анимаций появления карточек */
+@media (prefers-reduced-motion: reduce) {
+
+    .chronicle-rules,
+    .mission-card {
+        animation: none;
+    }
+}
