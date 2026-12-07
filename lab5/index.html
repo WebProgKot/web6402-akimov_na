@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Аметистовый дозор — Главная</title>
     <link rel="stylesheet" href="css/styles.css" />
+    <script src="js/index-stats.js" defer></script>
 </head>
 
 <body>
@@ -93,9 +94,10 @@
                     <span class="statistic-label">проектов ждёт своей очереди</span>
                 </div>
                 <div class="statistic">
-                    <span class="statistic-num">3</span>
-                    <!--TODO: Сделать динамическое обновление миссий в хронике-->
-                    <span class="statistic-label">миссии в хронике дозора</span>
+                    <!-- Запасное число на случай, если сервер не подняли:
+                         скрипт js/index-stats.js заменяет его числом записей Хроники -->
+                    <span class="statistic-num" id="stat-missions">6</span>
+                    <span class="statistic-label">миссий в хронике дозора</span>
                 </div>
             </div>
         </section>
