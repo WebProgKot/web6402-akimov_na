@@ -172,7 +172,7 @@ class WatchApplication {
             "color: " + gold + "; font-size: 16px; font-weight: bold;",
         );
         console.log(
-            "Заявка №" + this.id + " от " + this.submittedAt.toLocaleString("ru-RU"),
+            "%cЗаявка №" + this.id + " от " + this.submittedAt.toLocaleString("ru-RU"),
             "color: " + amethyst + ";",
         );
 
@@ -204,6 +204,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const storyField = form.elements.story;
 
     const APPLY_URL = "http://localhost:8000/api/apply";
+    const REQUEST_TIMEOUT_MS = 10000; // ждём ответ сервера не дольше 10 секунд
 
     // Перестроить список подклассов по выбранному классу
     function renderSubclasses(subclasses) {
@@ -265,8 +266,8 @@ document.addEventListener("DOMContentLoaded", () => {
         consent: form.elements.consent,
     };
 
-    // Какие поля пользователь уже трогал: пустую форму с порога не ругаем
-    const touched = new Set();
+    // Подкласс уже трогали: тогда после смены класса ругаемся на него сразу
+    let subclassTouched = false;
 
     function showHint(name, text, isError) {
         const hint = hints[name];
@@ -337,12 +338,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Живые подписки
     fields.heroName.addEventListener("input", () => {
-        touched.add("heroName");
         validateField("heroName");
     });
 
     fields.email.addEventListener("input", () => {
-        touched.add("email");
         validateField("email");
     });
 
@@ -368,26 +367,23 @@ document.addEventListener("DOMContentLoaded", () => {
     // Смена класса: каскад подклассов + пересчёт обеих подсказок
     charClassSelect.addEventListener("change", () => {
         renderSubclasses(SUBCLASSES[charClassSelect.value] || []);
-        touched.add("charClass");
         validateField("charClass");
-        if (touched.has("charSubclass")) validateField("charSubclass");
+        if (subclassTouched) validateField("charSubclass");
     });
 
     subclassSelect.addEventListener("change", () => {
-        touched.add("charSubclass");
+        subclassTouched = true;
         validateField("charSubclass");
     });
 
     // Радиогруппа: подписка нужна на каждую кнопку отдельно
     for (const radio of fields.experience) {
         radio.addEventListener("change", () => {
-            touched.add("experience");
             validateField("experience");
         });
     }
 
     fields.consent.addEventListener("change", () => {
-        touched.add("consent");
         validateField("consent");
     });
 
@@ -413,8 +409,8 @@ document.addEventListener("DOMContentLoaded", () => {
         event.preventDefault(); // валидация и отправка — наши
 
         // Кнопка «Отправить» — просьба проверить всё разом:
-        // считаем все поля тронутыми и показываем все подсказки
-        for (const name of Object.keys(checks)) touched.add(name);
+        // показываем все подсказки, а подкласс с этого момента проверяем всегда
+        subclassTouched = true;
 
         // Порядок обхода
         const order = [
@@ -456,18 +452,31 @@ document.addEventListener("DOMContentLoaded", () => {
         status.className = "application-form__status";
         status.textContent = "Отправляем заявку на сервер...";
 
+        // Таймаут: если сервер молчит, запрос отменяем сами
+        const controller = new AbortController();
+        const timeoutId = setTimeout(
+            () => controller.abort(),
+            REQUEST_TIMEOUT_MS,
+        );
+
         try {
             const response = await fetch(APPLY_URL, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(application),
+                signal: controller.signal,
             });
 
             if (!response.ok) {
                 throw new Error("сервер ответил " + response.status);
             }
 
-            const answer = await response.json();
+            let answer = null;
+            try {
+                answer = await response.json();
+            } catch (error) {
+                if (error.name === "AbortError") throw error;
+            }
 
             status.className =
                 "application-form__status application-form__status--ok";
@@ -475,20 +484,30 @@ document.addEventListener("DOMContentLoaded", () => {
                 "Заявка №" +
                 application.id +
                 " ушла на сервер: " +
-                (answer.receipt || "принято");
+                ((answer && answer.receipt) || "принято");
 
             form.reset();
             renderSubclasses([]);
             rangeOutput.textContent = range.value;
             paintRangeTrack();
-            touched.clear();
+            subclassTouched = false;
             for (const name of Object.keys(hints)) hideHint(name);
         } catch (error) {
+            // Заявка не ушла - возвращаем номер в очередь
+            WatchApplication.counter -= 1;
+
             // Если сервер не подняли или оборвалась сеть, заявка не потеряется
-            const reason =
-                error instanceof TypeError
-                    ? "сервер недоступен"
-                    : error.message || "сеть недоступна";
+            let reason;
+            if (error.name === "AbortError") {
+                reason =
+                    "сервер молчал дольше " +
+                    REQUEST_TIMEOUT_MS / 1000 +
+                    " секунд";
+            } else if (error instanceof TypeError) {
+                reason = "сервер недоступен";
+            } else {
+                reason = error.message || "сеть недоступна";
+            }
             status.className =
                 "application-form__status application-form__status--error";
             status.textContent =
@@ -496,8 +515,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 reason +
                 "). Заявка №" +
                 application.id +
-                " попробуйте ещё раз.";
+                " не потерялась, попробуйте ещё раз.";
         } finally {
+            clearTimeout(timeoutId);
             submitButton.disabled = false;
         }
     });
