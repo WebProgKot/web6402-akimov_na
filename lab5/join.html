@@ -90,17 +90,20 @@
                     <div class="application-form__radio-list">
                         <label class="application-form__radio-option">
                             <input class="application-form__input" type="radio"
-                                name="experience" value="Новичок" required />
+                                name="experience" value="Новичок" required
+                                aria-describedby="experience-hint" />
                             Новичок — недавно за столом
                         </label>
                         <label class="application-form__radio-option">
                             <input class="application-form__input" type="radio"
-                                name="experience" value="Есть опыт" required />
+                                name="experience" value="Есть опыт" required
+                                aria-describedby="experience-hint" />
                             Есть опыт — с пару десятков игр за плечами
                         </label>
                         <label class="application-form__radio-option">
                             <input class="application-form__input" type="radio"
-                                name="experience" value="Ветеран" required />
+                                name="experience" value="Ветеран" required
+                                aria-describedby="experience-hint" />
                             Ветеран — прошёл несколько кампейнов
                         </label>
                     </div>
@@ -136,7 +139,7 @@
                         Предыстория героя и его мотивация присоединиться к дозору
                     </label>
                     <textarea class="application-form__textarea" id="story" name="story"
-                        rows="5" maxlength="600"
+                        rows="5" maxlength="600" aria-describedby="story-hint"
                         placeholder="Откуда ваш герой, чего он ищет в Дозоре и как в нём оказался…"></textarea>
                     <p class="application-form__hint" id="story-hint" hidden></p>
                     <p class="application-form__hint">
