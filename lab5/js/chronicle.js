@@ -13,11 +13,15 @@ const REQUEST_TIMEOUT_MS = 10000;
 document.addEventListener("DOMContentLoaded", () => {
     const feed = document.getElementById("feed-body");
     const status = document.getElementById("feed-status");
+    const timer = document.getElementById("feed-timer");
     const refreshButton = document.getElementById("feed-refresh");
+    const log = document.getElementById("reports-log");
+    const logBody = document.getElementById("reports-body");
 
     let loadInFlight = false; // летит ли запрос прямо сейчас
     let hasData = false; // была ли хоть одна удачная загрузка
     let lastAttemptAt = 0; // момент последней попытки (для счётчика)
+    let lastSnapshot = ""; // каким был последний показанный список записей
     let statusText = ""; // текст статуса без счётчика
     let statusTone = ""; // "", "ok" или "error"
 
@@ -34,18 +38,22 @@ document.addEventListener("DOMContentLoaded", () => {
     // Переписать строку статуса. leftMs — сколько ждать следующего
     // обновления; без числа счётчик не показываем (идёт загрузка)
     function paintStatus(leftMs) {
-        let text = statusText;
-        if (typeof leftMs === "number") {
-            text += " · следующее обновление через " + formatLeft(leftMs);
-        }
-        status.textContent = text;
+        status.textContent = statusText;
         status.className =
             "chronicle-feed__status" +
             (statusTone ? " chronicle-feed__status--" + statusTone : "");
+
+        // Счётчик тикает каждую секунду, поэтому находится в отдельном
+        // элементе вне aria-live, чтобы скринридер не повторял его постоянно
+        timer.textContent =
+            typeof leftMs === "number"
+                ? " · следующее обновление через " + formatLeft(leftMs)
+                : "";
     }
 
-    // Одна карточка вылазки через DOM методы
-    function buildCard(report) {
+    // Одна карточка вылазки через DOM методы. openIds - номера вылазок,
+    // чья хроника развёрнута: раскрытое состояние переживает обновление
+    function buildCard(report, openIds) {
         const card = document.createElement("article");
         card.className = "mission-card";
 
@@ -105,12 +113,14 @@ document.addEventListener("DOMContentLoaded", () => {
         summary.append(summaryList);
         card.append(summary);
 
-        /* Хроника в нестрогом стлие
+        /* Хроника в нестрогом стиле
            Строки, начинающиеся с "## ", становятся подзаголовками,
            всё остальное пишется абзацами. Свёрнута в details */
         if (Array.isArray(report.chronicle) && report.chronicle.length > 0) {
             const chronicle = document.createElement("details");
             chronicle.className = "mission-card__chronicle";
+            chronicle.dataset.reportId = String(report.id);
+            chronicle.open = openIds.has(String(report.id));
 
             const summaryLine = document.createElement("summary");
             summaryLine.textContent = "Хроника вылазки";
@@ -133,10 +143,55 @@ document.addEventListener("DOMContentLoaded", () => {
         return card;
     }
 
-    function renderReports(reports) {
-        feed.replaceChildren(); // долой старые карточки!
+    // Строка журнала: одна вылазка - одна строка таблицы
+    function buildLogRow(report) {
+        const row = document.createElement("tr");
 
-        if (!Array.isArray(reports) || reports.length === 0) {
+        const participants = Array.isArray(report.participants)
+            ? report.participants.join(", ")
+            : "";
+
+        // [класс выравнивания, текст] в порядке колонок журнала
+        const cells = [
+            ["ta-l", report.title || "Вылазка без названия"],
+            ["ta-c", report.date || "дата не указана"],
+            ["ta-r", report.duration || "—"],
+            ["ta-l", participants || "—"],
+        ];
+
+        for (const [align, text] of cells) {
+            const cell = document.createElement("td");
+            cell.className = align;
+            cell.textContent = text;
+            row.append(cell);
+        }
+
+        return row;
+    }
+
+    // Журнал показываем, только когда есть что показывать
+    function renderLog(reports) {
+        log.hidden = reports.length === 0;
+        logBody.replaceChildren();
+
+        for (const report of reports) {
+            logBody.append(buildLogRow(report));
+        }
+    }
+
+    function renderReports(reports) {
+        // Какие хроники были развёрнуты, чтобы вернуть их в том же виде
+        const openIds = new Set(
+            Array.from(
+                feed.querySelectorAll(".mission-card__chronicle[open]"),
+                (details) => details.dataset.reportId,
+            ),
+        );
+
+        feed.replaceChildren(); // долой старые карточки!
+        renderLog(reports);
+
+        if (reports.length === 0) {
             const empty = document.createElement("p");
             empty.className = "chronicle-feed__empty";
             empty.textContent = "Записей пока нет — Разведчики ещё в поле.";
@@ -145,7 +200,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         for (const report of reports) {
-            feed.append(buildCard(report));
+            feed.append(buildCard(report, openIds));
         }
     }
 
@@ -170,11 +225,39 @@ document.addEventListener("DOMContentLoaded", () => {
                 throw new Error("сервер ответил " + response.status);
             }
 
-            const data = await response.json(); // тело ответа уходит в объект
+            let data;
+            try {
+                data = await response.json();
+            } catch (error) {
+                if (error.name === "AbortError") throw error;
+                throw new Error("сервер прислал не JSON");
+            }
 
-            renderReports(data.reports || []);
+            // Ждём объект с массивом записей; всё остальное не показываем
+            const reports = data && data.reports;
+            if (
+                !Array.isArray(reports) ||
+                reports.some(
+                    (report) => report === null || typeof report !== "object",
+                )
+            ) {
+                throw new Error("сервер прислал неожиданный формат данных");
+            }
+
+            // Перерисовываем только если записи действительно изменились
+            const snapshot = JSON.stringify(reports);
+            const changed = snapshot !== lastSnapshot;
+            if (changed) {
+                renderReports(reports);
+                lastSnapshot = snapshot;
+            }
+
             hasData = true;
-            statusText = "Записи обновлены в " + new Date().toLocaleTimeString("ru-RU");
+            statusText =
+                (changed
+                    ? "Записи обновлены в "
+                    : "Записи без изменений — проверено в ") +
+                new Date().toLocaleTimeString("ru-RU");
             statusTone = "ok";
         } catch (error) {
             // Сюда приводит любой throw выше или отказ сети

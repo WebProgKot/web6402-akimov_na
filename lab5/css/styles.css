@@ -806,10 +806,6 @@ figure.settlement img {
     font: inherit;
 }
 
-.application-form__select {
-    appearance: none;
-}
-
 .application-form__textarea {
     resize: vertical;
     min-height: 110px;
@@ -832,9 +828,12 @@ figure.settlement img {
 .application-form__select {
     appearance: none;
     padding-right: 38px;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23d9b24c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-image:
+        linear-gradient(45deg, transparent 38%, var(--gold) 38% 62%, transparent 62%),
+        linear-gradient(135deg, transparent 38%, var(--gold) 38% 62%, transparent 62%);
     background-repeat: no-repeat;
-    background-position: right 14px center;
+    background-position: right 20px center, right 14px center;
+    background-size: 6px 6px;
     cursor: pointer;
 }
 
@@ -919,11 +918,15 @@ figure.settlement img {
 .application-form__input[type="checkbox"]:checked {
     border-color: var(--amethyst);
     background-image:
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 10'%3E%3Cpath d='M1 5.5 4.5 9 11 1.5' fill='none' stroke='%23d9b24c' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"),
+        linear-gradient(45deg, transparent 36%, var(--gold) 36% 64%, transparent 64%),
+        linear-gradient(131deg, transparent 40%, var(--gold) 40% 60%, transparent 60%),
         linear-gradient(135deg, var(--amethyst), var(--glow));
     background-repeat: no-repeat;
-    background-position: center;
-    background-size: 11px 9px, 100% 100%;
+    background-position:
+        left 4px bottom 5px,
+        left 7px bottom 5px,
+        center;
+    background-size: 5px 5px, 7px 8px, 100% 100%;
     box-shadow: 0 0 8px var(--shadow-card);
 }
 
@@ -1162,7 +1165,8 @@ figure.settlement img {
     gap: 12px;
 }
 
-.chronicle-feed__status {
+/* Строка состояния: статус (с тонкой окраской) и счётчик до обновления */
+.chronicle-feed__state {
     color: var(--text-muted);
     font-size: 0.9em;
 }
@@ -1212,7 +1216,53 @@ figure.settlement img {
     padding: 16px 8px;
 }
 
-/* 11.5. Карточка вылазки */
+/* 11.5. Журнал вылазок - та же лента одной таблицей */
+.chronicle-log {
+    padding: 0 20px 8px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background-color: var(--bg-card);
+    overflow-x: auto; /* на узком экране журнал прокручивается, а не ломается */
+    animation: fade-up 0.5s ease-out both;
+}
+
+.chronicle-log__table {
+    width: 100%;
+    min-width: 560px; /* уже этого колонки слипаются - включается прокрутка */
+    border-collapse: collapse;
+    font-size: 0.9rem;
+}
+
+.chronicle-log__table caption {
+    padding: 16px 12px 10px;
+    text-align: left;
+    color: var(--amethyst-glow);
+    font-weight: 600;
+}
+
+.chronicle-log__table th,
+.chronicle-log__table td {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+}
+
+/* Шапка журнала; выравнивание колонок задаём утилитами .ta-* в HTML */
+.chronicle-log__table th {
+    color: var(--gold);
+    border-top: 2px solid var(--gold);
+    border-bottom: 2px solid var(--gold);
+    background-color: var(--bg-elevated);
+}
+
+.chronicle-log__table tbody tr:hover td {
+    background-color: var(--bg-elevated);
+}
+
+.chronicle-log__table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+/* 11.6. Карточка вылазки */
 .mission-card {
     padding: 20px;
     border: 1px solid var(--border);
@@ -1342,10 +1392,11 @@ figure.settlement img {
     margin: 0 0 8px;
 }
 
-/* 11.6. Отключение анимаций появления карточек */
+/* 11.7. Отключение анимаций появления карточек */
 @media (prefers-reduced-motion: reduce) {
 
     .chronicle-rules,
+    .chronicle-log,
     .mission-card {
         animation: none;
     }

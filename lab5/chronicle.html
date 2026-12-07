@@ -26,7 +26,7 @@
         <h1>Хроника Дозора</h1>
         <p class="chronicle-intro">
             Отчёты Дозорных о результатах вылазок в Дикие земли. Форма оформления записи не строгая, но нужно указать всё самое важное.
-            За качественые отчёты предполагается награда.
+            За качественные отчёты предполагается награда.
         </p>
 
         <!-- Шаблон оформления записи -->
@@ -60,12 +60,29 @@
         <section class="chronicle-feed">
             <h2>Вылазки Дозорных</h2>
             <div class="chronicle-feed__toolbar">
-                <p class="chronicle-feed__status" id="feed-status" aria-live="polite">
-                    Запрашиваем записи с сервера…
+                <p class="chronicle-feed__state">
+                    <span class="chronicle-feed__status" id="feed-status" aria-live="polite">
+                        Запрашиваем записи с сервера…
+                    </span><span class="chronicle-feed__timer" id="feed-timer"></span>
                 </p>
                 <button class="chronicle-feed__refresh" id="feed-refresh" type="button">
                     Обновить сейчас
                 </button>
+            </div>
+            <!-- Журнал вылазок -->
+            <div class="chronicle-log" id="reports-log" hidden>
+                <table class="chronicle-log__table">
+                    <caption>Журнал вылазок Дозора</caption>
+                    <thead>
+                        <tr>
+                            <th class="ta-l" scope="col">Операция</th>
+                            <th class="ta-c" scope="col">Дата</th>
+                            <th class="ta-r" scope="col">Длительность</th>
+                            <th class="ta-l" scope="col">Участники</th>
+                        </tr>
+                    </thead>
+                    <tbody id="reports-body"></tbody>
+                </table>
             </div>
             <div class="chronicle-feed__list" id="feed-body">
                 <p class="chronicle-feed__empty">Записи на подходе…</p>
